@@ -1,0 +1,57 @@
+name: CI
+
+# Offline quality gates only. This workflow never opens a network connection to Kotak,
+# never reads credentials, and never runs record-smoke or any live market-data path.
+# The entire test suite runs offline against fixtures.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege: CI may read the repository and nothing else. It cannot push.
+permissions:
+  contents: read
+
+# One run per ref; a newer push supersedes an in-progress run for the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: pytest / ruff / format / mypy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          # Cache keyed on uv.lock, so dependency layers restore between runs.
+          enable-cache: true
+          # Pin uv so CI resolves the environment the same way local runs do.
+          version: "0.11.23"
+
+      # --frozen installs exactly what uv.lock pins and fails rather than silently
+      # re-resolving. --all-groups adds the dev group (pytest, ruff, mypy, hypothesis).
+      # uv provisions the interpreter named in .python-version, so no setup-python step
+      # and no drift between the CI and local Python.
+      - name: Install dependencies
+        run: uv sync --frozen --all-groups
+
+      - name: pytest
+        run: uv run pytest
+
+      - name: ruff check
+        run: uv run ruff check .
+
+      - name: ruff format
+        run: uv run ruff format --check .
+
+      - name: mypy
+        run: uv run mypy --strict
