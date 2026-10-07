@@ -1,0 +1,68 @@
+historical:
+  provider: historical_file
+  root: data/curated
+
+live:
+  enabled: false
+  provider: kotak_neo_live
+  credentials_env: null
+
+recorder:
+  enabled: false
+  note: >-
+    Checkpoint 1 contains no recorder. Path B (record Kotak Neo live data from today
+    onward) is the approved historical strategy, but the implementation is deferred and
+    the Kotak provider remains a stub that raises.
+
+  # APPROVED SCOPE: ATM +/- 2 strikes, both option types.
+  # Per underlying: 5 strikes x 2 types = 10 option contracts.
+  # Plus the underlying index feed. 3 underlyings -> 33 subscriptions, well inside
+  # the documented 3000 input-token budget.
+  strike_window:
+    offsets: [-2, -1, 0, 1, 2]
+    option_types: [CE, PE]
+    contracts_per_underlying: 10
+    dynamic_atm: true
+    dynamic_atm_note: >-
+      The ATM reference is re-resolved during the session and must never be assumed
+      fixed for the day. Roll forward when the new nearest strike differs, and never
+      assume the 0DTE contract persists past its own expiry.
+    underlyings: [NIFTY, BANKNIFTY, SENSEX]
+    sensex_enabled: false
+    sensex_note: "VERIFY-D1 unresolved; excluded until the account is confirmed."
+
+  subscription_plan:
+    options_level: depth          # depth(8) gives LTP + top-of-book bid/ask together
+    index_level: index            # SFeedIndex for NIFTY / BANKNIFTY / SENSEX
+    index_tokens:
+      nifty: "nse_cm|Nifty 50"
+      banknifty: "nse_cm|Nifty Bank"
+      sensex: "bse_cm|SENSEX"
+    dte: [0, 1]
+
+  required_fields:
+    underlying_stream: [ts, last_traded_price, last_trade_time, last_update_time]
+    option_stream: [ts, last_traded_price, last_trade_time, last_trade_qty_optional,
+                    volume_traded_today, best_bid, best_ask, depth_rows]
+    session_events: [status_code, status_text]
+
+  required_metadata:
+    - instrument_token
+    - trading_symbol
+    - exchange_segment
+    - strike
+    - option_type
+    - expiry
+    - expiry_kind
+    - tick_size
+    - lot_size
+    - precision
+
+  integrity_requirements:
+    record_gaps_explicitly: true
+    gap_reason: >-
+      The feed auto-reconnects but does NOT replay missed ticks, and the
+      subscribe-acknowledgement window discards in-between ticks by design. Both must
+      produce a recorded gap, never silent interpolation.
+    ack_wait_timeout_sec: 5.0
+    pre_open_subscribe_lead_sec: 30

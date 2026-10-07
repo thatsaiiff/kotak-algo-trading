@@ -1,0 +1,45 @@
+brokerage_per_order:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+brokerage_cap:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+stt_buy_rate:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+stt_sell_rate:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+exchange_txn_rate:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+gst_rate:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+sebi_rate:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+stamp_duty_rate:
+  value: null
+  urp: URP-15
+  status: UNRESOLVED_RESEARCH_PARAMETER
+spread_model:
+  value: null
+  urp: URP-13
+  status: UNRESOLVED_RESEARCH_PARAMETER
+slippage_model:
+  value: null
+  urp: URP-12
+  status: UNRESOLVED_RESEARCH_PARAMETER
+
+note: >-
+  All rates intentionally null. A run with these unset records costs_configured=false
+  and every P&L figure is labelled "gross of costs" by the dashboard. Rates are to be
+  entered only from a verified broker schedule, never estimated.

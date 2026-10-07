@@ -1,0 +1,17 @@
+NIFTY:
+  enabled: ENABLED
+  exchange_segment: nse_fo
+  data_verified_at: null
+
+BANKNIFTY:
+  enabled: ENABLED
+  exchange_segment: nse_fo
+  data_verified_at: null
+
+SENSEX:
+  enabled: UNKNOWN_PENDING_VERIFICATION
+  exchange_segment: bse_fo
+  data_verified_at: null
+  note: >-
+    Held pending verification against the actual Kotak Neo account (VERIFY-D1).
+    The engine treats this as not tradeable and will not emit signals for SENSEX.

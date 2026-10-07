@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/
+
+# Market data and run artifacts. Never committed: raw data is large, and run artifacts
+# may contain synthetic fixtures that must not be mistaken for real results.
+# The whole data/ tree is local-only. It holds the capture Parquet partitions, the
+# SQLite catalog, and session health snapshots from real runs.
+data/
+artifacts/
+reports/
+
+# Credentials. Only variable names ever belong in .env.example.
+# The real credential file is kept OUTSIDE the repository entirely
+# (~/.config/tradepulse.env); these patterns are a second line of defence so a
+# stray local env file can never be committed by accident.
+.env
+.env.*
+*.env
+tradepulse.env
+!.env.example
+
+# Runtime logs. CRITICAL: the Kotak SDK writes HTTP request bodies to
+# logs/neo-api-client.log with NO redaction, so those files contain the mobile
+# number, UCC, TOTP and MPIN verbatim. Never let one reach a commit.
+# The recorder disables this log at runtime (see configure_sdk_logging).
+logs/
+*.log
+nohup.out
+
+# Local SQLite databases
+*.db
+*.db-wal
+*.db-shm
+
+# Editors and OS
+.DS_Store
+._*
+.idea/
+.vscode/
+*.swp
+Thumbs.db

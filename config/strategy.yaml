@@ -1,0 +1,105 @@
+schema_version: 2
+
+meta:
+  optimise: false
+  description: "Strategy v0.1, measured untuned. No parameter optimisation permitted."
+
+timeframes:
+  regime_tf: 5m
+  signal_tf: 5s
+
+indicators:
+  ema_fast: 9
+  ema_slow: 26
+  atr_period:
+    value: 14
+    urp: URP-01
+    status: CONFIGURABLE_RESEARCH_PARAMETER
+  slope_lookback:
+    value: 3
+    urp: URP-02
+    status: CONFIGURABLE_RESEARCH_PARAMETER
+
+regime:
+  min_separation:
+    value: null
+    urp: URP-03
+    status: UNRESOLVED_RESEARCH_PARAMETER
+  min_abs_slope:
+    value: null
+    urp: URP-04
+    status: UNRESOLVED_RESEARCH_PARAMETER
+  max_crosses:
+    value: null
+    urp: URP-05
+    status: UNRESOLVED_RESEARCH_PARAMETER
+  chop_window_bars:
+    value: null
+    urp: URP-06
+    status: UNRESOLVED_RESEARCH_PARAMETER
+  gate: hard
+
+signal:
+  require_completed_bar: true
+  intersection_method: linear_interpolation
+  freeze_intersection: true
+  arm_window_sec: 60
+  allow_same_bar_touch: false
+  recross_invalidates: true
+  min_separation_at_cross:
+    value: null
+    urp: URP-07
+    status: UNRESOLVED_RESEARCH_PARAMETER
+
+stops:
+  sl_buffer_ticks: 4
+  sl_basis: underlying_5s_candle
+  tick_size_source: exchange_spec
+
+trailing:
+  start_immediately: true
+  monotonic: true
+  candle_basis: option_5s_candle
+  unit: option_premium
+  wide_candle_threshold:
+    value: 4.0
+    urp: URP-11
+    status: CONFIGURABLE_RESEARCH_PARAMETER
+  wide_candle_ref: body_midpoint
+
+candle_exit:
+  opposite_candles_to_exit: 2
+  evaluate_on: close
+  reset_on_same_colour: true
+  candle_basis: option_5s_candle
+
+targets:
+  variants: [2.0, 3.0]
+  trail_only_mode: true
+  optimise: false
+
+execution:
+  fill: market
+  slippage_ticks:
+    value: null
+    urp: URP-12
+    status: UNRESOLVED_RESEARCH_PARAMETER
+  allow_multiple_positions: false
+  position_scope: global
+
+forced_exit:
+  enabled: true
+  at: null
+  urp: URP-14
+
+option_selection:
+  moneyness: ATM
+  strike_rule: nearest_valid
+  strike_resolved_at: actual_entry_time
+  allowed_dte: [0, 1]
+  prefer_underlying: BANKNIFTY
+  prefer_expiry_kind: MONTHLY
+  prefer_dte: 0
+  tie_break: null
+  tie_break_urp: URP-16
+  fallback_urp: URP-17

@@ -1,0 +1,94 @@
+[project]
+name = "tradepulse"
+version = "0.1.0"
+description = "Algorithmic trading research and backtesting engine (EMA regime + 5s crossover + retest). Research/backtest only."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "duckdb>=1.5.6",
+    "kotakneoapi>=3.0.8",
+    "pyarrow>=25.0.1",
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+tradepulse = "tradepulse.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tradepulse"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "hypothesis>=6.111",
+    "mypy>=1.13",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20260906",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+filterwarnings = ["error"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+disallow_untyped_decorators = true
+no_implicit_reexport = false
+mypy_path = "src"
+packages = ["tradepulse"]
+
+[[tool.mypy.overrides]]
+module = ["hypothesis.*"]
+ignore_missing_imports = true
+
+# Third-party without type stubs. pyarrow is reached through narrow, locally-typed
+# call sites; the Kotak SDK is imported only inside functions in feed_kotak.
+[[tool.mypy.overrides]]
+module = ["pyarrow.*", "duckdb.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["neo_api_client.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "A",
+    "C4",
+    "SIM",
+    "RUF",
+    "TID",
+    "ARG",
+    "PTH",
+]
+ignore = [
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ARG001", "ARG002"]
+# Provider and broker stubs must match their Protocol signatures exactly, so unused
+# parameters are structural rather than accidental.
+"src/tradepulse/data/providers/*.py" = ["ARG002"]
+"src/tradepulse/execution/base.py" = ["ARG002"]

@@ -1,0 +1,134 @@
+"""Core enumerations for the trading engine."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+MARKET_TZ = "Asia/Kolkata"
+
+
+class Direction(StrEnum):
+    LONG = "LONG"
+    SHORT = "SHORT"
+
+
+class Underlying(StrEnum):
+    NIFTY = "NIFTY"
+    BANKNIFTY = "BANKNIFTY"
+    SENSEX = "SENSEX"
+
+
+class OptionType(StrEnum):
+    CE = "CE"
+    PE = "PE"
+
+
+class ExpiryKind(StrEnum):
+    WEEKLY = "WEEKLY"
+    MONTHLY = "MONTHLY"
+
+
+class Interval(StrEnum):
+    SECONDS_5 = "5s"
+    MINUTES_5 = "5m"
+
+
+class UnderlyingEnablement(StrEnum):
+    ENABLED = "ENABLED"
+    DISABLED = "DISABLED"
+    UNKNOWN_PENDING_VERIFICATION = "UNKNOWN_PENDING_VERIFICATION"
+
+
+class Regime(StrEnum):
+    UNKNOWN = "UNKNOWN"
+    TRENDING = "TRENDING"
+    CHOPPY = "CHOPPY"
+
+
+class SignalStatus(StrEnum):
+    NONE = "NONE"
+    ARMED = "ARMED"
+    FIRED = "FIRED"
+    EXPIRED = "EXPIRED"
+    SUPERSEDED = "SUPERSEDED"
+    BLOCKED_REGIME = "BLOCKED_REGIME"
+    CANCELLED = "CANCELLED"
+    INVALID_DATA = "INVALID_DATA"
+    UNDERLYING_DISABLED = "UNDERLYING_DISABLED"
+
+
+class SignalRejectReason(StrEnum):
+    NONE = "NONE"
+    REGIME_CHOPPY = "REGIME_CHOPPY"
+    REGIME_UNKNOWN = "REGIME_UNKNOWN"
+    ARM_WINDOW_ELAPSED = "ARM_WINDOW_ELAPSED"
+    RECROSS_BEFORE_TOUCH = "RECROSS_BEFORE_TOUCH"
+    POSITION_ALREADY_OPEN = "POSITION_ALREADY_OPEN"
+    UNDERLYING_DISABLED = "UNDERLYING_DISABLED"
+    NO_OPTION_CONTRACT = "NO_OPTION_CONTRACT"
+    OPTION_DATA_UNRESOLVED = "OPTION_DATA_UNRESOLVED"
+    SESSION_CLOSED = "SESSION_CLOSED"
+    DATA_GAP = "DATA_GAP"
+
+
+class TradeState(StrEnum):
+    FLAT = "FLAT"
+    ENTERING = "ENTERING"
+    IN_POSITION = "IN_POSITION"
+    EXITING = "EXITING"
+    DATA_UNRESOLVED = "DATA_UNRESOLVED"
+
+
+class ExitReason(StrEnum):
+    INITIAL_STOP = "INITIAL_STOP"
+    TRAILING_STOP = "TRAILING_STOP"
+    OPPOSITE_CANDLES = "OPPOSITE_CANDLES"
+    TARGET = "TARGET"
+    TRAILING_ONLY = "TRAILING_ONLY"
+    FORCED_EXIT = "FORCED_EXIT"
+    SESSION_CLOSE = "SESSION_CLOSE"
+    NONE = "NONE"
+
+
+class TslReferenceBasis(StrEnum):
+    OPTION_CANDLE_LOW = "OPTION_CANDLE_LOW"
+    OPTION_CANDLE_HIGH = "OPTION_CANDLE_HIGH"
+    OPTION_BODY_MID = "OPTION_BODY_MID"
+
+
+class CandleColour(StrEnum):
+    GREEN = "GREEN"
+    RED = "RED"
+    DOJI = "DOJI"
+
+
+class DataQuality(StrEnum):
+    RESOLVED = "RESOLVED"
+    UNRESOLVED_OPTION_DATA = "UNRESOLVED_OPTION_DATA"
+    AMBIGUOUS_BAR = "AMBIGUOUS_BAR"
+
+
+class BarSource(StrEnum):
+    TICK_DERIVED = "TICK_DERIVED"
+    SECOND_DERIVED = "SECOND_DERIVED"
+    FEED_NATIVE = "FEED_NATIVE"
+    VENDOR = "VENDOR"
+    SYNTHETIC = "SYNTHETIC"
+
+
+class QualityFlag(StrEnum):
+    AMBIGUOUS_INTRABAR = "AMBIGUOUS_INTRABAR"
+    GAP_BEFORE = "GAP_BEFORE"
+    ZERO_RANGE = "ZERO_RANGE"
+    SYNTHETIC = "SYNTHETIC"
+
+
+class RunMode(StrEnum):
+    BACKTEST = "BACKTEST"
+    PAPER = "PAPER"
+    REPLAY = "REPLAY"
+
+
+class StopTriggerSource(StrEnum):
+    UNDERLYING_STRUCTURAL = "UNDERLYING_STRUCTURAL"
+    OPTION_PREMIUM = "OPTION_PREMIUM"
