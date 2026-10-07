@@ -1,11 +1,17 @@
 # Python
 __pycache__/
 *.py[oc]
-build/
-dist/
-wheels/
 *.egg-info
-.venv
+# Leading slash: these are repository-root build artifacts only. An unanchored
+# "build/" would also swallow a same-named package directory.
+# `__pycache__/`, `*.py[oc]` and the tool caches below are deliberately
+# unanchored, because those legitimately appear at any depth.
+# `src/tradepulse/build/`, `src/tradepulse/dist/`, `src/tradepulse/wheels/` and
+# `src/tradepulse/.venv` are therefore NOT matched.
+/build/
+/dist/
+/wheels/
+/.venv
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
@@ -18,11 +24,13 @@ coverage.xml
 
 # Market data and run artifacts. Never committed: raw data is large, and run artifacts
 # may contain synthetic fixtures that must not be mistaken for real results.
-# The whole data/ tree is local-only. It holds the capture Parquet partitions, the
-# SQLite catalog, and session health snapshots from real runs.
-data/
-artifacts/
-reports/
+# The whole root data/ tree is local-only. It holds the capture Parquet partitions,
+# the SQLite catalog, and session health snapshots from real runs.
+# ANCHORED with a leading slash on purpose: an unanchored `data/` also matches
+# `src/tradepulse/data/`, which is the data-provider package and MUST be committed.
+/data/
+/artifacts/
+/reports/
 
 # Credentials. Only variable names ever belong in .env.example.
 # The real credential file is kept OUTSIDE the repository entirely
@@ -38,7 +46,8 @@ tradepulse.env
 # logs/neo-api-client.log with NO redaction, so those files contain the mobile
 # number, UCC, TOTP and MPIN verbatim. Never let one reach a commit.
 # The recorder disables this log at runtime (see configure_sdk_logging).
-logs/
+# Directory form is anchored; `*.log` stays unanchored to catch logs at any depth.
+/logs/
 *.log
 nohup.out
 

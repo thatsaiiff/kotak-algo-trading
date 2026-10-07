@@ -21,7 +21,22 @@ from tradepulse.recorder.feed_kotak import (
     configure_sdk_logging,
 )
 
+ROOT = Path(__file__).resolve().parents[2]
+
 CONSUMER_KEY = "synthetic-consumer-key"
+
+
+def _is_ignored(path: Path) -> bool:
+    """True when git would exclude `path`."""
+    return (
+        subprocess.run(
+            ["git", "check-ignore", "-q", str(path)],
+            cwd=ROOT,
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
 
 
 def session() -> MarketDataFeedSession:
@@ -219,7 +234,28 @@ class TestRecorderDoesNotRecreateTheLog:
 
 
 class TestIgnoreRules:
-    @pytest.mark.parametrize("rule", ["logs/", "*.log"])
-    def test_gitignore_still_carries_the_rule(self, rule: str) -> None:
-        text = Path(".gitignore").read_text()
-        assert any(line.strip() == rule for line in text.splitlines()), f"{rule} was removed"
+    """Asserted by behaviour, not by matching a literal line.
+
+    An earlier version compared against the literal text `logs/`, which quietly
+    pinned the *unanchored* form. That unanchored form also matched
+    `src/tradepulse/data/` and cost the repository its whole data-provider package.
+    Asking git whether a path is ignored survives the rule being re-anchored.
+    """
+
+    @pytest.mark.parametrize(
+        "path",
+        ["logs/neo-api-client.log", "stray.log", "src/tradepulse/logs/x.log"],
+    )
+    def test_log_paths_are_still_ignored(self, path: str) -> None:
+        probe = ROOT / path
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        probe.write_text("probe", encoding="utf-8")
+        try:
+            assert _is_ignored(probe), f"{path} must stay ignored"
+        finally:
+            probe.unlink(missing_ok=True)
+            for parent in (probe.parent, *probe.parents):
+                if parent == ROOT or not parent.is_dir():
+                    continue
+                if not any(parent.iterdir()):
+                    parent.rmdir()
