@@ -37,6 +37,13 @@ jobs:
           # Pin uv so CI resolves the environment the same way local runs do.
           version: "0.11.23"
 
+      # Verifies the committed tree, not the working copy. This is the step that catches
+      # a source package silently excluded by an over-broad .gitignore rule: such a file
+      # is present for the developer but absent from every clone. Standard library only,
+      # so it runs before any dependency is installed and fails fast.
+      - name: Verify checkout integrity
+        run: uv run --no-project python scripts/verify_checkout.py
+
       # --frozen installs exactly what uv.lock pins and fails rather than silently
       # re-resolving. --all-groups adds the dev group (pytest, ruff, mypy, hypothesis).
       # uv provisions the interpreter named in .python-version, so no setup-python step

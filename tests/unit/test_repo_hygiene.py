@@ -1,19 +1,17 @@
-"""No source package may be excluded from git by an ignore rule.
+"""The Git checkout must contain every module the application and suite need.
 
-This exists because of a real defect. A bare ``data/`` line in ``.gitignore`` matches
-that directory name at *any* depth, so it silently excluded the entire
-``src/tradepulse/data/`` package -- the data-provider interface, the Kotak provider,
-and the synthetic fixtures that ``tests/conftest.py`` imports. The working tree kept
-working because the files were still on disk, so every local check passed and 81 files
-committed cleanly while the package was missing from the repository.
+Offline. No Kotak connection, no credentials, no network.
 
-GitHub CI caught it on its first run with::
+These tests exist because of a real repository-integrity failure. A bare ``data/`` rule
+in ``.gitignore`` matches that directory name at *any* depth, so it silently excluded
+``src/tradepulse/data/`` -- the provider Protocol, the Kotak provider, and the synthetic
+fixtures that ``tests/conftest.py`` imports. Five modules were present in the developer's
+working tree but absent from every commit. All 475 tests passed locally; CI failed on a
+clean checkout with ``ModuleNotFoundError: No module named 'tradepulse.data'``.
 
-    ModuleNotFoundError: No module named 'tradepulse.data'
-
-Local runs cannot see this class of bug because the files are present on disk whether
-or not git tracks them. Only a clean clone reveals it. This test closes the gap by
-asserting that every module under ``src/`` is actually trackable.
+The checks below read the **committed tree** (``git ls-tree HEAD``), not the filesystem,
+so they describe what a fresh clone receives. See ``scripts/verify_checkout.py`` for the
+same logic invoked as a standalone CI step.
 """
 
 from __future__ import annotations
@@ -22,83 +20,155 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from scripts.verify_checkout import (
+    HISTORICALLY_LOST_MODULES,
+    REQUIRED_CONFIG_TEMPLATES,
+    REQUIRED_DOCS,
+    REQUIRED_EXAMPLE_FILES,
+    REQUIRED_PACKAGES,
+    REQUIRED_PROJECT_FILES,
+    REQUIRED_TEST_FILES,
+    check,
+    committed_paths,
+    is_ignored,
+    source_modules_on_disk,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "src" / "tradepulse"
 
 
-def _is_ignored(path: Path) -> bool:
-    """True when git would exclude `path`."""
-    result = subprocess.run(
-        ["git", "check-ignore", "-q", str(path)],
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    return result.returncode == 0
+class TestCheckoutIsSound:
+    def test_no_integrity_problems(self) -> None:
+        """The whole check in one assertion; the tests below localise any failure."""
+        assert check(ROOT) == []
+
+    def test_git_tree_is_readable(self) -> None:
+        paths = committed_paths(ROOT)
+        assert paths, "the committed tree must not be empty"
+        assert "pyproject.toml" in paths
 
 
-def _tracked(path: Path) -> bool:
-    result = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", str(path.relative_to(ROOT))],
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    return result.returncode == 0
+class TestHistoricallyLostPackageIsPresent:
+    """Regression coverage for the exact incident, against repository-visible state."""
 
-
-class TestNoPackageIsIgnoredAway:
-    def test_tradepulse_exists(self) -> None:
-        assert SRC.is_dir(), "src/tradepulse must exist; this test assumes the normal layout"
-
-    @pytest.mark.parametrize(
-        "path",
-        sorted(p for p in SRC.rglob("*.py") if "__pycache__" not in p.parts),
-        ids=lambda p: str(p.relative_to(SRC)),
-    )
-    def test_module_is_not_ignored(self, path: Path) -> None:
-        assert not _is_ignored(path), (
-            f"{path.relative_to(ROOT)} is excluded by .gitignore. An unanchored directory "
-            "rule (e.g. `data/`) matches at any depth and can swallow a package. Anchor "
-            "it with a leading slash."
+    @pytest.mark.parametrize("module", HISTORICALLY_LOST_MODULES, ids=lambda m: m)
+    def test_module_is_in_the_committed_tree(self, module: str) -> None:
+        assert module in committed_paths(ROOT), (
+            f"{module} is absent from the committed tree. A broad ignore rule (e.g. an "
+            "unanchored `data/`) is excluding a source package, so every fresh clone is "
+            "broken while local runs still pass."
         )
 
-    @pytest.mark.parametrize(
-        "path",
-        sorted(p for p in SRC.rglob("*.py") if "__pycache__" not in p.parts),
-        ids=lambda p: str(p.relative_to(SRC)),
-    )
-    def test_module_is_tracked_by_git(self, path: Path) -> None:
-        assert _tracked(path), (
-            f"{path.relative_to(ROOT)} exists on disk but is not tracked. It would be "
-            "missing from a fresh clone, which is how the missing src/tradepulse/data "
-            "package reached CI."
+    def test_data_provider_package_imports_present(self) -> None:
+        """The package that was lost, asserted by import path rather than filename."""
+        import tradepulse.data.providers.base
+        import tradepulse.data.providers.kotak_neo
+        import tradepulse.data.providers.synthetic  # noqa: F401
+
+    @pytest.mark.parametrize("package", REQUIRED_PACKAGES)
+    def test_package_has_a_tracked_init(self, package: str) -> None:
+        init = f"src/tradepulse/{package}/__init__.py"
+        assert init in committed_paths(ROOT), f"{init} must be committed to be importable"
+
+
+class TestSourceModulesAreTrackedAndUnignored:
+    @pytest.mark.parametrize("module", source_modules_on_disk(ROOT), ids=lambda m: m)
+    def test_module_is_committed(self, module: str) -> None:
+        assert module in committed_paths(ROOT), (
+            f"{module} is on disk but not committed, so it is missing from every clone"
         )
 
-    def test_data_provider_package_is_present_and_tracked(self) -> None:
-        """The package that was lost. Asserted explicitly so it cannot regress."""
-        for name in ("base.py", "kotak_neo.py", "synthetic.py"):
-            path = SRC / "data" / "providers" / name
-            assert path.is_file(), f"{path} must exist"
-            assert _tracked(path), f"{path} must be tracked"
+    @pytest.mark.parametrize("module", source_modules_on_disk(ROOT), ids=lambda m: m)
+    def test_module_is_not_ignored(self, module: str) -> None:
+        """The *cause*, checked separately.
 
-    def test_ignore_rules_still_exclude_root_runtime_artifacts(self) -> None:
-        """The fix must not have weakened the original protection."""
-        for name in ("data/recorder.db", "data/raw/x.parquet", "logs/x.log", "artifacts/a"):
-            assert _is_ignored(ROOT / name), f"{name} must stay ignored"
+        Gitignore does not untrack what is already committed, so re-adding a broad
+        ``data/`` rule would leave the committed tree intact and only break the next
+        file created underneath it. This assertion is what makes the mistake visible
+        before it does damage.
+        """
+        assert not is_ignored(module, ROOT), (
+            f"{module} matches an ignore rule. A newly created file here would be "
+            "silently excluded from every commit. Anchor directory rules with a "
+            "leading slash, e.g. `/data/` instead of `data/`."
+        )
 
-    def test_env_example_is_still_publishable(self) -> None:
-        assert not _is_ignored(ROOT / ".env.example")
+
+class TestNoIgnoreRuleAccidentallyMatchesASourceDirectory:
+    """Reproduces the historical failure mode by asking git, not by parsing .gitignore.
+
+    Re-implementing gitignore matching in a test would be brittle. Instead a probe file
+    is written into the directory that was previously swallowed and git is asked
+    directly whether it would track it. A bare ``data/`` rule would report the probe as
+    ignored; the anchored ``/data/`` rule does not.
+    """
+
+    @pytest.mark.parametrize(
+        "directory",
+        ["src/tradepulse/data", "src/tradepulse/data/providers"],
+        ids=lambda d: d,
+    )
+    def test_git_would_track_a_new_file_in_this_directory(self, directory: str) -> None:
+        probe = ROOT / directory / "_ignore_probe_.py"
+        assert probe.parent.is_dir(), f"{directory} must exist"
+        try:
+            probe.write_text("probe\n", encoding="utf-8")
+            assert not is_ignored(str(probe.relative_to(ROOT)), ROOT), (
+                f"git would refuse to track a new file in {directory}. A broad ignore "
+                "rule such as an unanchored `data/` matches at any depth and would "
+                "exclude this source package. Anchor it: `/data/`."
+            )
+            result = subprocess.run(
+                ["git", "status", "--porcelain", "--", str(probe.relative_to(ROOT))],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert result.stdout.strip() != "", (
+                f"git does not report {directory}/_ignore_probe_.py as a new file, "
+                "so it would never be added to a commit"
+            )
+        finally:
+            probe.unlink(missing_ok=True)
+
+    def test_root_data_directory_is_still_ignored(self) -> None:
+        """The protection the anchoring is supposed to keep."""
+        assert is_ignored("data/recorder.db", ROOT)
+        assert is_ignored("data/raw/anything.parquet", ROOT)
 
 
-class TestEveryPythonSourceFileIsTracked:
-    """Catches the same class of bug anywhere in the importable tree."""
+class TestSupportingFilesAreCommitted:
+    @pytest.mark.parametrize(
+        "path",
+        (
+            *REQUIRED_TEST_FILES,
+            *REQUIRED_CONFIG_TEMPLATES,
+            *REQUIRED_PROJECT_FILES,
+            *REQUIRED_DOCS,
+            *REQUIRED_EXAMPLE_FILES,
+        ),
+        ids=lambda p: p,
+    )
+    def test_present_in_committed_tree(self, path: str) -> None:
+        assert path in committed_paths(ROOT), f"{path} must be committed"
+
+    def test_env_example_is_trackable(self) -> None:
+        """The credential-name template must stay publishable."""
+        assert not is_ignored(".env.example", ROOT)
 
     @pytest.mark.parametrize(
         "path",
-        sorted(p for p in (ROOT / "src").rglob("*.py") if "__pycache__" not in p.parts),
-        ids=lambda p: str(p.relative_to(ROOT)),
+        [
+            "data/recorder.db",
+            "data/raw/sample.parquet",
+            "logs/x.log",
+            "artifacts/x",
+            "nohup.out",
+            "stray.db",
+            "local.env",
+        ],
+        ids=lambda p: p,
     )
-    def test_tracked(self, path: Path) -> None:
-        assert _tracked(path), f"{path.relative_to(ROOT)} is on disk but not tracked"
+    def test_runtime_and_credential_artifacts_stay_ignored(self, path: str) -> None:
+        assert is_ignored(path, ROOT), f"{path} must stay ignored"
